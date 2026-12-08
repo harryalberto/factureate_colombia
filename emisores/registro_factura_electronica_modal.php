@@ -1310,7 +1310,7 @@ $v_dias_min = $v_dias_min.' días';
                 input.setSelectionRange(nuevaPos, nuevaPos);
 
                 // RECALCULO DE TOTALES
-                calculatotales(0);
+                calculatotales(1);
         });
 
         // TRATAMIENTO DEL FORMATO DE OTROS CARGO

@@ -67,7 +67,7 @@ for ($i=0; $i<count($varr_datos); $i++){
                             <td data-label="OPERACION ID">'.$varr_datos[$i]['facturaid'].'</td>                 <td data-label="CLIENTE">'.$varr_datos[$i]['cliente'].'</td>
                             <td data-label="DOCUMENTO">'.$varr_datos[$i]['clientenro'].'</td>                   <td data-label="FACTURA">'.$varr_datos[$i]['facturanro'].'</td>
                             <td data-label="MONTO">'.number_format($varr_datos[$i]['total'],2,'.',',').'</td>   <td data-label="MONEDA">'.$varr_datos[$i]['moneda'].'</td>
-                            <td data-label="F VTO">'.$v_fregistro.'</td>                                        <td data-label="TIPO">'.$varr_datos[$i]['tipofinanciamiento'].'</td>
+                            <td data-label="F VTO">'.$v_fregistro.'</td>                                        <td data-label="TIPO">'.$varr_datos[$i]['tfinanciamiento_nombre'].'</td>
                             <td data-label="ESTADO">'.$estado_label.'</td>
                             <td data-label="DETALLE">'.$v_btn_detalle.'</td>                                    <td data-label="ACCION">'.$v_btn_financiamiento.'</td>
                         </tr>';

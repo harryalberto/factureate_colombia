@@ -163,7 +163,9 @@ class factura{
                                         'monedaid' => $obj->monedaid,   'moneda' => $obj->moneda,
                                         'total' => $obj->total,         'tipofinanciamiento' => $obj->tipofinanciamiento,
                                         'estado' => $obj->estadofactura,'estadofinanciamiento' => $obj->estadofinancia,
-                                        'estadoid' => $obj->estado,     'estadofinanciamientoid' => $obj->estadofinanciamiento);
+                                        'estadoid' => $obj->estado,     'estadofinanciamientoid' => $obj->estadofinanciamiento,
+                                        'tfinanciamiento_nombre' => $obj->tipofin
+                                    );
 
                 $obj = $conn->next_record();
             }

@@ -46,13 +46,14 @@ if(isset($_FILES['xml'])){
             $ns2 = $invoice->getNamespaces(true);
             $cbc = $invoice->children($ns2['cbc']);
 
+            //INVOCICE->cbc:ProfileExecutionID
             $ProfileExecutionID = (string)$cbc->ProfileExecutionID;
 
             // valido si el indicador de factura en ambiente de produccion es correcto
             if ($ProfileExecutionID != '1') echo -5;
             else {
-                $facturaID = (string)$cbc->ID;  // numero de la factura
-                $IssueDate = (string)$cbc->IssueDate;   // fecha de emision yyyy-mm-dd
+                $facturaID = (string)$cbc->ID;  // numero de la factura     Invoice->cbc:ID
+                $IssueDate = (string)$cbc->IssueDate;   // fecha de emision yyyy-mm-dd      Invoice->cbc:IssueDate
                 $InvoiceTypeCode = (string)$cbc->InvoiceTypeCode;   // tipo de documento
 
                 if ($InvoiceTypeCode != '01') echo -4;      // 01 es factura, 02 es exportacion
@@ -69,18 +70,18 @@ if(isset($_FILES['xml'])){
                         $cac = $invoice->children($ns2['cac']);
 
                         //datos del emisor
-                        $AccountingSupplierParty = $cac->AccountingSupplierParty;
+                        $AccountingSupplierParty = $cac->AccountingSupplierParty;       // Invoice->cac:AccountingSupplierParty
                         $cacAccountingSupplierParty = $AccountingSupplierParty->children($ns2['cac']);
-                        $Party = $cacAccountingSupplierParty->Party;
+                        $Party = $cacAccountingSupplierParty->Party;        // Invoice->cac:AccountingSupplierParty->cac:Party
                         $cacParty = $Party->children($ns2['cac']);
 
-                        $PartyTaxScheme = $cacParty->PartyTaxScheme;
+                        $PartyTaxScheme = $cacParty->PartyTaxScheme;    // Invoice->cac:AccountingSupplierParty->cac:Party->PartyTaxScheme
                         $cbcPartyTaxScheme = $PartyTaxScheme->children($ns2['cbc']);
 
                         $emisor_RegistrationName = (string)$cbcPartyTaxScheme->RegistrationName;    // nombre del emisor
                         $emisor_CompanyID = (string)$cbcPartyTaxScheme->CompanyID;      // NIT del emisor
 
-                        $Contact = $cacParty->Contact;
+                        $Contact = $cacParty->Contact;      // Invoice->cac:AccountingSupplierParty->cac:Party->cac:Contact
                         $cbcContact = $Contact->children($ns2['cbc']);
 
                         $emisor_contacto = (string)$cbcContact->Name;
@@ -88,7 +89,7 @@ if(isset($_FILES['xml'])){
                         $emisor_email = (string)$cbcContact->ElectronicMail;
 
                         // datos del cliente
-                        $AccountingCustomerParty = $cac->AccountingCustomerParty;
+                        $AccountingCustomerParty = $cac->AccountingCustomerParty;   //Invoice->cac:AccountingCustomerParty
                         $cbcAccountingCustomerParty = $AccountingCustomerParty->children($ns2['cbc']);
 
                         $cliente_AdditionalAccountID = (string)$cbcAccountingCustomerParty->AdditionalAccountID;
@@ -96,31 +97,34 @@ if(isset($_FILES['xml'])){
                         if ($cliente_AdditionalAccountID != '1') echo -7;
                         else {
                             $cacAccountingCustomerParty = $AccountingCustomerParty->children($ns2['cac']);
-                            $Party = $cacAccountingCustomerParty->Party;
+                            $Party = $cacAccountingCustomerParty->Party;    //Invoice->cac:AccountingCustomerParty->cac:Party
                             $cacParty = $Party->children($ns2['cac']);
 
-                            $PartyTaxScheme = $cacParty->PartyTaxScheme;
+                            $PartyTaxScheme = $cacParty->PartyTaxScheme;    //Invoice->cac:AccountingCustomerParty->cac:Party->cac:PartyTaxScheme
                             $cbcPartyTaxScheme = $PartyTaxScheme->children($ns2['cbc']);
                             $cacPartyTaxScheme = $PartyTaxScheme->children($ns2['cac']);
 
-                            $cliente_RegistrationName = (string)$cbcPartyTaxScheme->RegistrationName;   // nombre del cliente
+                            $cliente_RegistrationName = (string)$cbcPartyTaxScheme->RegistrationName;   // nombre del cliente   
                             $cliente_CompanyID = (string)$cbcPartyTaxScheme->CompanyID; // NIT del cliente
-                            $RegistrationAddress = $cacPartyTaxScheme->RegistrationAddress;
+                            $RegistrationAddress = $cacPartyTaxScheme->RegistrationAddress;     // //Invoice->cac:AccountingCustomerParty->cac:Party->cac:PartyTaxScheme->cac:RegistrationAddress
                             $cacRegistrationAddress = $RegistrationAddress->children($ns2['cac']);
                             $cbcRegistrationAddress = $RegistrationAddress->children($ns2['cbc']);
 
                             $cliente_CityName = (string)$cbcRegistrationAddress->CityName;  // cliente ciudad
                             $cliente_CountrySubentity = (string)$cbcRegistrationAddress->CountrySubentity;  // cliente region
-                            $AddressLine = $cacRegistrationAddress->AddressLine;
-                            $cbcAddressLine = $AddressLine->children($ns2['cbc']);
+                            $AddressLine = $cacRegistrationAddress->AddressLine;    
+                            $cbcAddressLine = $AddressLine->children($ns2['cbc']);  
 
-                            $cliente_direccion = (string)$cbcAddressLine->Line;     // cliente direccion
-                            $cliente_direccion .= ' '.$cliente_CityName.' '.$cliente_CountrySubentity;
+                            $cliente_direccion = (string)$cbcAddressLine->Line;     // cliente direccion    
+                            $cliente_direccion .= ' '.$cliente_CityName.' '.$cliente_CountrySubentity;  // cliente direccion    
                             $cliente_Contact = $cacParty->Contact;
                             $cbccliente_Contact  = $cliente_Contact->children($ns2['cbc']);
 
                             $cliente_Name = (string)$cbccliente_Contact->Name;  // cliente nombre contacto
-                            $cliente_Telephone = (string)$cbccliente_Contact->Telephone;    // contacto telefono
+
+                            if (isset($cbccliente_Contact->Telephone)) $cliente_Telephone = (string)$cbccliente_Contact->Telephone;    // contacto telefono
+                            else $cliente_Telephone = '';
+                            
                             $cliente_ElectronicMail = (string)$cbccliente_Contact->ElectronicMail;      // mail contacto cliente
 
                             $PaymentMeans = $cac->PaymentMeans;
@@ -168,7 +172,7 @@ if(isset($_FILES['xml'])){
                             //valida datos del emisor
                             $varr_emisor = $vobj_mae_proc->get_datos_emisor($_SESSION['user']['empresaid']);
 
-                            if ($varr_emisor['identificacion'] != $emisor_CompanyID || $varr_emisor['nombre'] != $emisor_RegistrationName){
+                            if ($varr_emisor['identificacion'] != $emisor_CompanyID || mb_strtoupper($varr_emisor['nombre'], 'UTF-8') != mb_strtoupper($emisor_RegistrationName, 'UTF-8')){
                                 $v_procede = 0;
                                 echo -1;
                             }
