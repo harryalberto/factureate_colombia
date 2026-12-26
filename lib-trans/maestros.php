@@ -1618,8 +1618,9 @@ class maestros{
         } else {
             $idqry = $conn->query(" select  orden_transferencia.id, orden_transferencia.destinatario_tipo, tipos.nombre as destinatario_tipo_nombre, 
                                             orden_transferencia.cuenta_bancaria, orden_transferencia.nombre_destinatario, orden_transferencia.fecha, 
-                                            orden_transferencia.operacion_id, orden_transferencia.moneda_id, orden_transferencia.monto, tipo_moneda.nombre as moneda,
-                                            orden_transferencia.destinatario_id 
+                                            orden_transferencia.operacion_id, orden_transferencia.moneda_id,
+                                            (orden_transferencia.monto - FINAN_TARIFA_ESTUDIO(orden_transferencia.destinatario_tipo,orden_transferencia.destinatario_id,orden_transferencia.moneda_id)) as monto,
+                                            tipo_moneda.nombre as moneda, orden_transferencia.destinatario_id
                                     from    orden_transferencia, tipos, tipos as tipo_moneda
                                     where   orden_transferencia.estado_id = ".$p_estado." and tipos.id = orden_transferencia.destinatario_tipo and 
                                             tipo_moneda.id = orden_transferencia.moneda_id
@@ -1662,7 +1663,9 @@ class maestros{
                                 'destinatario_id' => $obj->destinatario_id,     'motivo_id' => $obj->motivo_id,                     'motivo' => $obj->motivo_nombre,
                                 'subasta_id' => $obj->subasta_id);
         
-        if ($obj->destinatario_tipo == 73){     // VENDEDOR O EMISOR
+        $v_destinatario_tipo = $obj->destinatario_tipo;
+
+        if ($v_destinatario_tipo == 73){     // VENDEDOR O EMISOR
             $qry = "select  empresa.emailcontacto, empresa_cuenta_banco.tcuenta_id as tipo_cuenta_banco, empresa_cuenta_banco.banco_id, tipos.nombre as tcuenta_nombre, 
                             bancos.nombre_banco, empresa.identificacion, empresa_cuenta_banco.nro_cuenta 
                     from    empresa, empresa_cuenta_banco, tipos, bancos 
@@ -1677,7 +1680,7 @@ class maestros{
             $varr_result['cuenta_banco'] = $obj->nro_cuenta;
         }
 
-        if ($obj->destinatario_tipo == 74){
+        if ($v_destinatario_tipo == 74){
             //+++ inversor
             $qry = "    select  cuenta_banco_inversionista.id, cuenta_banco_inversionista.banco_id, bancos.nombre_banco, cuenta_banco_inversionista.tcuenta_id, tcuenta.nombre as tipo_cuenta,
                                 inversionista.email, inversionista.identificacion, inversionista.tipodoc, tdocumento.nombre as tipo_documento
@@ -4093,6 +4096,117 @@ class maestros{
         $v_sql = "update empresa set pendiente_riesgo = 'NO' where id = ".$p_empresa_id;
 
         $idqry = $conn->query($v_sql); if (!$idqry) echo pg_last_error($conn->Link_ID);
+    }
+
+    function verifica_tarifa_analisis($p_tipo, $p_id_impacto){
+        $conn = new db_param_trans; $conn->connect();
+        $conn2 = new db_param_trans; $conn2->connect();
+
+        $v_resultado = 0;
+
+        if ($p_tipo == 'EMISOR'){
+            $v_sql = "  select cargo_analisis from empresa where id = ".$p_id_impacto;
+
+            $idqry = $conn->query($v_sql);
+            if (!$idqry) echo pg_last_error($conn->Link_ID);
+            $obj = $conn->next_record();
+
+            if ($obj->cargo_analisis == 'NO'){
+                $varr_tarifa = $this->get_parametro_detalle(93);
+                $v_resultado = $varr_tarifa['valornum'];
+            } else $v_resultado = 0;
+        }
+
+        if ($p_tipo == 'INVERSOR'){
+            $v_sql = "  select cargo_analisis from inversionista where inversor_id = ".$p_id_impacto;
+
+            $idqry = $conn->query($v_sql);
+            if (!$idqry) echo pg_last_error($conn->Link_ID);
+            $obj = $conn->next_record();
+
+            if ($obj->cargo_analisis == 'NO'){
+                $varr_tarifa = $this->get_parametro_detalle(95);
+                $v_resultado = $varr_tarifa['valornum'];
+            } else $v_resultado = 0;
+        }
+
+        return $v_resultado;
+    }
+
+    function kpi_graph_inversionistas_xaceptar(){
+        date_default_timezone_set($_SESSION['user']['zona_horaria']);
+        $conn = new db_param_trans; $conn->connect();
+        $v_hoy = date('Y-m-d');
+        $vdt_hoy = new DateTime($v_hoy);
+
+        // inversionistas con el estado registrado y en validacion
+        $v_sql = "  select  id, f_registro, COALESCE(f_envio,'1900-01-01') as f_envio_validar, COALESCE(f_plaft,'1900-01-01') as f_envio_contrato, estado, contrato_enviado
+                    from    inversionista
+                    where   estado in (6,7) order by f_registro";
+
+        $idqry = $conn->query($v_sql);
+        if (!$idqry) echo pg_last_error($conn->Link_ID);
+        $obj = $conn->next_record();
+        $varr_result = array();
+        $v_i = 0;
+
+        for($i = 0; $i < $conn->nrows(); $i ++){
+            $varr_qdias = array_column($varr_result, 'qdias');
+
+            if ($obj->estado == 6){
+                // calculo la diferencia de dias
+                $vdt_fregistro = DateTime($obj->f_registro);
+                $vdif_registro = $vdt_fregistro->diff($vdt_hoy);
+                $vdias_registro = $vdif_registro->days;
+
+                //inserto en el arreglo
+                $vindice = array_search($vdias_registro, $varr_qdias, false);
+
+                if ($vindice !== false) $varr_result[$v_i]['qregistrados'] = $varr_result[$v_i]['qregistrados'] + 1;
+                else {
+                    $v_i++;
+                    $varr_result[$v_i] = array('qdias' => $vdias_registro, 'qregistrados' => 1, 'qenviados' => 0, 'qcontratos' => 0);
+                }
+            } else {
+                if ($obj->contrato_enviado == 0){
+                    // en validacion de factureate
+                    $vdt_fenvio_validar = DateTime($obj->f_envio_validar);
+                    $vdiff_validar = $vdt_fenvio_validar->diff($vdt_hoy);
+                    $vdias_validar = $vdiff_validar->days;
+
+                    //inserto en el arreglo
+                    $vindice = array_search($vdias_validar, $varr_qdias, false);
+
+                    if ($vindice !== false) $varr_result[$v_i]['qenviados'] = $varr_result[$v_i]['qenviados'] + 1;
+                    else {
+                        $v_i++;
+                        $varr_result[$v_i] = array('qdias' => $vdias_validar, 'qregistrados' => 0, 'qenviados' => 1, 'qcontratos' => 0);
+                    }
+                } else {
+                    // con contrato enviado
+                    $vdt_fenvio_contrato = DateTime($obj->f_envio_contrato);
+                    $vdiff_contrato = $vdt_fenvio_contrato->diff($vdt_hoy);
+                    $vdias_contrato = $vdiff_contrato->days;
+
+                    //inserto en el arreglo
+                    $vindice = array_search($vdias_contrato, $varr_qdias, false);
+
+                    if ($vindice !== false) $varr_result[$v_i]['qcontratos'] = $varr_result[$v_i]['qcontratos'] + 1;
+                    else {
+                        $v_i++;
+                        $varr_result[$v_i] = array('qdias' => $vdias_contrato, 'qregistrados' => 0, 'qenviados' => 0, 'qcontratos' => 1);
+                    }
+                }
+            }
+
+            $obj = $conn->next_record();
+        }
+
+        usort($varr_result, function ($a, $b) {
+            return (int) $a['qdias'] <=> (int) $b['qdias'];
+        });
+
+        return $varr_result;
     }
 }
 ?>

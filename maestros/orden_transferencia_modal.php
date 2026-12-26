@@ -113,10 +113,32 @@ $v_fhoy_en = date('Y-m-d');
         </ul>
         
         <!-- ========= EJECUCION DE TRANSFERENCIA -->
+
+<?php
+    //==== verifico si se debe cobrar el analisis
+    $varr_tarifa = $obj_mae->get_parametro_detalle(92);
+
+    if ($varr_tarifa['valornum'] > 0){
+        // se cobra tarifa
+        $v_tarifa = $obj_mae->verifica_tarifa_analisis('EMISOR', $varr_ot['destinatario_id']);
+    } else $v_tarifa = 0;
+
+    $v_monto = round($varr_ot['monto'] - $v_tarifa,2);      // monto que se debe transferir
+?>
         <div style="overflow:hidden;background-color:#555555;height:1px;"></div>
         <ul style="margin-top:10px;">
             <li style="font-weight:bold;">EJECUCION DE TRANSFERENCIA:</li>
         </ul>
+
+<?php
+    if ($v_tarifa > 0){
+        echo '
+        <ul style="margin-top:10px;">
+            <li style="font-weight:bold;font-size:12px;color:var(--color-rojo);">* Se esta descontando la tarifa de estudio de vinculacion: '.number_format($v_tarifa,2,'.',',').' pesos</li>
+        </ul>';
+    }
+?>
+
         <ul>
             <li style="font-weight:bold;padding-left:5px;padding-right:5px;width:145px;">NRO OPERACION:</li>
             <li style="font-weight:bold;padding-left:5px;padding-right:5px;width:145px;">MONEDA:</li>
@@ -125,14 +147,14 @@ $v_fhoy_en = date('Y-m-d');
         <ul>
             <li><input type="text" name="nro_operacion" placeholder="# operacion banco" class="frminput_text"></li>
             <li><input type="text" name="moneda" value="<?=$varr_ot['moneda']?>" class="frminput_text_off" readonly></li>
-            <?php $v_monto = round($varr_ot['monto'],2);?>
-            <li><input type="number" name="monto_transferencia" value="<?=$v_monto?>" class="frminput_text" style="text-align:right;" size="15"></li>
+            <li><input type="text" name="monto_transferencia_view" value="<?=number_format($v_monto,2,'.',',')?>" class="frminput_text" style="text-align:right;" size="15" readonly></li>
+            <input type="hidden" name="monto_transferencia" id="monto_transferencia" value="<?=$v_monto?>">
+            <input type="hidden" name="tarifa_estudio" id="tarifa_estudio" value="<?=$v_tarifa?>">
         </ul>
         <ul>
             <li style="font-weight:bold;padding-left:5px;padding-right:5px;width:120px;">COMPROBANTE:</li>
             <li><input type="file" name="comprobante" id="comprobante" class="frminput_text"></li>
         </ul>
-
     
     <!--//=============== BOTONES-->
 
